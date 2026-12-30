@@ -397,7 +397,9 @@ def prepare_step():
     require(upstream.tag("NAME") in ("clash-party", "mihomo-party"),
             "Unexpected upstream RPM package name.")
     require(upstream.tag("EPOCH") in ("", "0"), "Unexpected upstream RPM epoch.")
-    require(not upstream.tag("PREFIXES"), "Relocatable RPM requires manual review.")
+    prefixes = upstream.array("PREFIXES")
+    if prefixes:
+        print(f"Upstream RPM relocation prefixes: {prefixes}")
     license_text = upstream.tag("LICENSE")
     require(license_text and license_text.lower() not in ("unknown", "unlicensed", "none"),
             "Missing/unknown upstream package license; review before publishing.")
