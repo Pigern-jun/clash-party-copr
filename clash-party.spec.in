@@ -1,0 +1,50 @@
+# Generated from this template and the official upstream RPM metadata.
+# Do not upload the .in file directly: run update.py prepare first.
+Name:           clash-party
+Version:        @VERSION@
+Release:        @RELEASE@%{?dist}
+Summary:        Clash Party (unofficial repackaging of the upstream RPM)
+License:        @LICENSE@
+URL:            https://github.com/mihomo-party-org/clash-party
+Source0:        https://github.com/mihomo-party-org/clash-party/releases/download/v%{version}/clash-party-linux-%{version}-x86_64.rpm
+# Corresponding application code for the exact release tag (not built here).
+Source1:        https://github.com/mihomo-party-org/clash-party/archive/refs/tags/v%{version}.tar.gz
+
+BuildArch:      x86_64
+BuildRequires:  /usr/bin/rpm2cpio
+BuildRequires:  cpio
+BuildRequires:  coreutils
+
+# Do not rescan, strip or rewrite prebuilt binaries. Copy upstream RPM metadata.
+AutoReqProv:    no
+%global debug_package %{nil}
+%global _build_id_links none
+%global __os_install_post %{nil}
+
+@DEPENDENCIES@
+
+%description
+Clash Party, an Electron GUI for Mihomo. Unofficial COPR repackaging of
+the original upstream x86_64 RPM, without compiling or changing its payload.
+
+%prep
+%setup -q -c -T
+echo "@ASSET_SHA256@  %{SOURCE0}" | sha256sum -c -
+echo "@SOURCE_SHA256@  %{SOURCE1}" | sha256sum -c -
+set -o pipefail
+rpm2cpio %{SOURCE0} | cpio -idmu --no-absolute-filenames --quiet
+
+%build
+# The application has already been built by upstream.
+
+%install
+mkdir -p "%{buildroot}"
+cp -a --no-preserve=ownership . "%{buildroot}/"
+
+@SCRIPTLETS@
+
+%files
+@FILES@
+
+%changelog
+@CHANGELOG@

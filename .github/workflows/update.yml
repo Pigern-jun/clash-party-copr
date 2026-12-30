@@ -1,0 +1,76 @@
+name: Sync Clash Party to COPR
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Submit to COPR (unchecked = local dry run)'
+        type: boolean
+        default: false
+      retry_failed:
+        description: 'Allow retry after the automatic retry limit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: clash-party-copr-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.COPR_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: registry.fedoraproject.org/fedora:44
+    timeout-minutes: 65
+    defaults:
+      run:
+        shell: bash
+    env:
+      COPR_PROJECT: ${{ vars.COPR_PROJECT }}
+      PACKAGING_RELEASE: ${{ vars.PACKAGING_RELEASE || '1' }}
+      PUBLISH_ENABLED: ${{ vars.COPR_PUBLISH_ENABLED }}
+      PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+      RETRY_FAILED: ${{ inputs.retry_failed || false }}
+    steps:
+      - name: Install Fedora RPM build tools
+        run: |
+          dnf -y install git python3 python3-copr rpm rpm-build redhat-rpm-config cpio coreutils tar gzip /usr/bin/rpm2cpio
+
+      - name: Check out packaging files
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Check upstream and COPR state
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+        run: python3 update.py plan
+
+      - name: Generate spec, build locally, and verify package metadata
+        if: steps.plan.outputs.build == 'true'
+        run: python3 update.py prepare
+
+      - name: Save generated spec and metadata report
+        if: always() && steps.plan.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clash-party-packaging-report
+          path: dist/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Submit verified SRPM and wait for COPR
+        if: steps.plan.outputs.build == 'true' && env.PUBLISH == 'true'
+        env:
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+        run: python3 update.py publish
