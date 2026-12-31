@@ -400,9 +400,17 @@ def prepare_step():
     prefixes = upstream.array("PREFIXES")
     if prefixes:
         print(f"Upstream RPM relocation prefixes: {prefixes}")
-    license_text = upstream.tag("LICENSE")
-    require(license_text and license_text.lower() not in ("unknown", "unlicensed", "none"),
-            "Missing/unknown upstream package license; review before publishing.")
+    declared_license = upstream.tag("LICENSE").strip()
+    reviewed_license = os.environ.get("RPM_LICENSE", "").strip()
+    print(f"Upstream RPM license: {declared_license!r}")
+    if yes("PUBLISH"):
+        require(
+            reviewed_license.lower() not in (
+                "", "unknown", "unlicensed", "none"
+            ),
+            "Configure RPM_LICENSE before publishing."
+        )
+    license_text = reviewed_license or declared_license or "Unknown"
     files = file_metadata(upstream)
     deps = dependencies(upstream)
     scripts = scriptlets(upstream)
