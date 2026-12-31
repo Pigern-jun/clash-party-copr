@@ -460,7 +460,11 @@ def publish_step():
         print(reason)
         return
     # Recheck after local build to avoid submitting duplicates. No blind POST retries.
-    client.build_proxy.check_before_build(owner, name)
+    client.build_proxy.check_before_build(
+        owner,
+        name,
+        buildopts={"progress_callback": None},
+    )
     submitted = client.build_proxy.create_from_file(owner, name, str(srpm))
     build_id = submitted.id
     print(f"COPR build: {COPR_URL}/coprs/{owner}/{name}/build/{build_id}/", flush=True)
