@@ -36,6 +36,7 @@ jobs:
       PUBLISH_ENABLED: ${{ vars.COPR_PUBLISH_ENABLED }}
       PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
       RETRY_FAILED: ${{ inputs.retry_failed || false }}
+      RPM_LICENSE: ${{ vars.RPM_LICENSE }}
     steps:
       - name: Install Fedora RPM build tools
         run: |
